@@ -221,27 +221,32 @@ ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 
   function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function load(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function fillRuler() {
-    var r = S.example ? EX : (load('sagome-marker') || {});
+    var r = load('sagome-marker') || {};   // i campi mostrano sempre le misure tue, anche sopra la foto d'esempio
     $('ra').value = r.a ? nf(r.a, 1) : ''; $('rb').value = r.b ? nf(r.b, 1) : '';
     $(r.tool === '0.05' ? 't-c' : 't-r').checked = true;
     $('th').value = r.th != null ? nf(r.th, 1) : '';
     rulerStatus();
   }
   function ruler() {
+    if (S.example) return { a: EX.a, b: EX.b, sigma: +EX.tool, measured: true };   // la foto d'esempio usa le sue misure
+    return fieldRuler();
+  }
+  function fieldRuler() {
     var a = num($('ra').value), b = num($('rb').value), tool = $('t-c').checked ? 0.05 : 0.3;
     if (a && !b) b = a; if (b && !a) a = b;
     var ok = a > 200 && a < 280 && b > 200 && b < 280;
     return ok ? { a: a, b: b, sigma: tool, measured: true } : { a: 240, b: 240, sigma: 1.2, measured: false };
   }
   function rulerStatus() {
-    var r = ruler();
-    if (S.example) status('st-mk', 'Valori della foto d\'esempio. Con la tua prima foto inserisci i tuoi.', '');
-    else if (r.measured) status('st-mk', 'Memorizzato su questo telefono.', 'ok');
+    var r = fieldRuler();
+    if (r.measured) status('st-mk', 'Memorizzato su questo telefono: resta valido a ogni apertura.', 'ok');
+    else if (S.example) status('st-mk', 'Inserisci le misure dei tuoi marker: restano memorizzate. La foto d\'esempio usa le sue.', '');
     else status('st-mk', 'Senza queste misure uso 240 mm nominali e l\'app ti chiederà il metro molto più spesso.', 'warn');
   }
   function onRuler() {
-    if (!S.example) { var r = ruler(); store('sagome-marker', { a: r.measured ? r.a : 0, b: r.measured ? r.b : 0, tool: String(r.sigma), th: thickness() }); }
-    rulerStatus(); if (S.R) compute();
+    var r = fieldRuler();   // salvo sempre, anche se sullo schermo c'è la foto d'esempio
+    store('sagome-marker', { a: r.measured ? r.a : 0, b: r.measured ? r.b : 0, tool: $('t-c').checked ? '0.05' : '0.3', th: fieldThickness() });
+    rulerStatus(); if (S.R && !S.example) compute();
   }
   ['ra', 'rb'].forEach(function (id) { $(id).addEventListener('change', onRuler); });
   ['t-r', 't-c'].forEach(function (id) { $(id).addEventListener('change', onRuler); });
@@ -520,7 +525,8 @@ ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 
     $('save').disabled = $('copy').disabled = !S.out;
     drawRect(); verdict(); tiles();
   }
-  function thickness() { var t = parseFloat(String($('th').value || '5').replace(',', '.')); return isFinite(t) && t >= 0 && t < 50 ? t : 5; }
+  function fieldThickness() { var t = parseFloat(String($('th').value || '5').replace(',', '.')); return isFinite(t) && t >= 0 && t < 50 ? t : 5; }
+  function thickness() { return S.example ? EX.th : fieldThickness(); }
   function renderChips() {
     var h = '';
     var drawnOn = S.traced.some(function (l) { return l.drawn && S.sel.indexOf(l.id) >= 0; });

@@ -1,5 +1,5 @@
 // Scanner di sagome: funziona anche senza rete. Cambia VERSIONE a ogni aggiornamento dei file.
-const VERSIONE = 'sagome-v1';
+const VERSIONE = 'sagome-v2';
 const FILE = ['./', 'index.html', 'core.js', 'lines.js', 'shape.js', 'cv.js', 'aruco.js', 'example.jpg',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSIONE).then(c => c.addAll(FILE)).then(() => self.skipWaiting())); });
